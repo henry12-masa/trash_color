@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>色別ゴミ分別ゲーム</title>
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8398161859137802"
+ crossorigin="anonymous"></script>
+
+<style>
+body{margin:0;font-family:sans-serif;background:#eef3f7;text-align:center;}
+header{background:#263238;color:white;padding:18px;}
+.side-ad{position:fixed;top:120px;width:160px;z-index:999;}
+.left-ad{left:10px;}
+.right-ad{right:10px;}
+.ad-top{max-width:900px;margin:15px auto;}
+.game{max-width:950px;margin:20px auto;background:white;padding:20px;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.15);}
+.status{display:flex;justify-content:space-around;flex-wrap:wrap;gap:10px;font-size:20px;font-weight:bold;}
+.trash{margin:25px auto;padding:24px;width:280px;background:#f9f9f9;border:4px solid #333;border-radius:18px;box-shadow:0 5px 12px rgba(0,0,0,.18);}
+.trash .icon{font-size:50px;}
+.trash .item{font-size:25px;font-weight:bold;margin-top:10px;}
+.question{font-size:22px;font-weight:bold;margin:20px 0;}
+.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+.choice{padding:18px 10px;border:none;border-radius:14px;font-size:20px;font-weight:bold;cursor:pointer;color:white;}
+.choice:hover{filter:brightness(.9);}
+.choice:disabled{opacity:.65;cursor:not-allowed;}
+.red{background:#e53935;}
+.blue{background:#1e88e5;}
+.yellow{background:#fbc02d;color:#222;}
+.green{background:#43a047;}
+.black{background:#333;}
+.white{background:#eee;color:#222;border:2px solid #999;}
+#message{min-height:35px;margin-top:18px;font-size:24px;font-weight:bold;}
+.correct{color:green;}
+.wrong{color:red;}
+.restart{margin-top:20px;padding:12px 30px;font-size:18px;border:none;border-radius:10px;background:#333;color:white;cursor:pointer;}
+@media(max-width:1200px){.side-ad{display:none;}}
+@media(max-width:700px){.choices{grid-template-columns:1fr;}.status{font-size:16px;}.trash{width:220px;}}
+</style>
+</head>
+
+<body>
+
+<div class="side-ad left-ad">
+<ins class="adsbygoogle"
+ style="display:block"
+ data-ad-client="ca-pub-8398161859137802"
+ data-ad-slot="5599163841"
+ data-ad-format="auto"
+ data-full-width-responsive="true"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<div class="side-ad right-ad">
+<ins class="adsbygoogle"
+ style="display:block"
+ data-ad-client="ca-pub-8398161859137802"
+ data-ad-slot="5599163841"
+ data-ad-format="auto"
+ data-full-width-responsive="true"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<header>
+  <h1>🗑️ 色別ゴミ分別ゲーム</h1>
+  <p>ゴミを正しい色のゴミ箱に分別しよう！</p>
+</header>
+
+<div class="ad-top">
+<ins class="adsbygoogle"
+ style="display:block"
+ data-ad-client="ca-pub-8398161859137802"
+ data-ad-slot="5599163841"
+ data-ad-format="auto"
+ data-full-width-responsive="true"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+
+<div class="game">
+
+  <div class="status">
+    <div>問題：<span id="qnum">1</span> / 100</div>
+    <div>スコア：<span id="score">0</span></div>
+    <div>ミス：<span id="miss">0</span></div>
+  </div>
+
+  <div class="trash">
+    <div class="icon" id="trashIcon">🗑️</div>
+    <div class="item" id="trashItem">読み込み中</div>
+  </div>
+
+  <div class="question">このゴミは何色のゴミ箱？</div>
+
+  <div class="choices" id="choices"></div>
+
+  <div id="message"></div>
+
+  <button class="restart" onclick="restartGame()">もう一度遊ぶ</button>
+
+</div>
+
+<script>
+const quizData = [
+  { item:"燃えるゴミ", icon:"🔥", answer:"赤いゴミ箱", choices:["赤いゴミ箱","青いゴミ箱","黄色いゴミ箱","緑のゴミ箱"] },
+  { item:"紙くず", icon:"📄", answer:"赤いゴミ箱", choices:["赤いゴミ箱","青いゴミ箱","黒いゴミ箱","白いゴミ箱"] },
+  { item:"割りばし", icon:"🥢", answer:"赤いゴミ箱", choices:["赤いゴミ箱","黄色いゴミ箱","緑のゴミ箱","青いゴミ箱"] },
+  { item:"生ごみ", icon:"🍌", answer:"赤いゴミ箱", choices:["赤いゴミ箱","青いゴミ箱","白いゴミ箱","黒いゴミ箱"] },
+
+  { item:"ペットボトル", icon:"🧴", answer:"青いゴミ箱", choices:["赤いゴミ箱","青いゴミ箱","黄色いゴミ箱","黒いゴミ箱"] },
+  { item:"空き缶", icon:"🥫", answer:"青いゴミ箱", choices:["青いゴミ箱","赤いゴミ箱","緑のゴミ箱","白いゴミ箱"] },
+  { item:"牛乳パック", icon:"🥛", answer:"青いゴミ箱", choices:["黄色いゴミ箱","青いゴミ箱","黒いゴミ箱","赤いゴミ箱"] },
+  { item:"新聞紙", icon:"📰", answer:"青いゴミ箱", choices:["青いゴミ箱","赤いゴミ箱","緑のゴミ箱","黄色いゴミ箱"] },
+
+  { item:"電池", icon:"🔋", answer:"黄色いゴミ箱", choices:["赤いゴミ箱","青いゴミ箱","黄色いゴミ箱","白いゴミ箱"] },
+  { item:"蛍光灯", icon:"💡", answer:"黄色いゴミ箱", choices:["黄色いゴミ箱","黒いゴミ箱","赤いゴミ箱","緑のゴミ箱"] },
+  { item:"スプレー缶", icon:"🧯", answer:"黄色いゴミ箱", choices:["青いゴミ箱","黄色いゴミ箱","白いゴミ箱","赤いゴミ箱"] },
+  { item:"小型家電", icon:"📱", answer:"黄色いゴミ箱", choices:["黄色いゴミ箱","赤いゴミ箱","青いゴミ箱","黒いゴミ箱"] },
+
+  { item:"ビン", icon:"🍾", answer:"緑のゴミ箱", choices:["赤いゴミ箱","緑のゴミ箱","青いゴミ箱","黄色いゴミ箱"] },
+  { item:"ガラス瓶", icon:"🍶", answer:"緑のゴミ箱", choices:["緑のゴミ箱","黒いゴミ箱","白いゴミ箱","赤いゴミ箱"] },
+  { item:"化粧品のビン", icon:"🧪", answer:"緑のゴミ箱", choices:["黄色いゴミ箱","緑のゴミ箱","青いゴミ箱","赤いゴミ箱"] },
+  { item:"ジャムの空き瓶", icon:"🍯", answer:"緑のゴミ箱", choices:["緑のゴミ箱","赤いゴミ箱","黒いゴミ箱","青いゴミ箱"] },
+
+  { item:"粗大ゴミ", icon:"🛋️", answer:"黒いゴミ箱", choices:["赤いゴミ箱","青いゴミ箱","黄色いゴミ箱","黒いゴミ箱"] },
+  { item:"壊れたイス", icon:"🪑", answer:"黒いゴミ箱", choices:["黒いゴミ箱","緑のゴミ箱","白いゴミ箱","赤いゴミ箱"] },
+  { item:"古いふとん", icon:"🛏️", answer:"黒いゴミ箱", choices:["青いゴミ箱","黒いゴミ箱","黄色いゴミ箱","赤いゴミ箱"] },
+  { item:"壊れた傘", icon:"☂️", answer:"黒いゴミ箱", choices:["黒いゴミ箱","青いゴミ箱","緑のゴミ箱","白いゴミ箱"] },
+
+  { item:"白いトレー", icon:"🍱", answer:"白いゴミ箱", choices:["赤いゴミ箱","白いゴミ箱","青いゴミ箱","黄色いゴミ箱"] },
+  { item:"発泡スチロール", icon:"📦", answer:"白いゴミ箱", choices:["白いゴミ箱","黒いゴミ箱","緑のゴミ箱","赤いゴミ箱"] },
+  { item:"食品トレー", icon:"🥩", answer:"白いゴミ箱", choices:["青いゴミ箱","白いゴミ箱","黄色いゴミ箱","赤いゴミ箱"] },
+  { item:"白色パック容器", icon:"🥡", answer:"白いゴミ箱", choices:["白いゴミ箱","緑のゴミ箱","黒いゴミ箱","青いゴミ箱"] },
+
+  { item:"ティッシュ", icon:"🤧", answer:"赤いゴミ箱", choices:["赤いゴミ箱","青いゴミ箱","黄色いゴミ箱","緑のゴミ箱"] },
+  { item:"レシート", icon:"🧾", answer:"赤いゴミ箱", choices:["赤いゴミ箱","白いゴミ箱","青いゴミ箱","黒いゴミ箱"] },
+  { item:"雑誌", icon:"📚", answer:"青いゴミ箱", choices:["青いゴミ箱","赤いゴミ箱","黄色いゴミ箱","黒いゴミ箱"] },
+  { item:"段ボール", icon:"📦", answer:"青いゴミ箱", choices:["赤いゴミ箱","青いゴミ箱","緑のゴミ箱","白いゴミ箱"] },
+  { item:"モバイルバッテリー", icon:"🔋", answer:"黄色いゴミ箱", choices:["黄色いゴミ箱","赤いゴミ箱","青いゴミ箱","白いゴミ箱"] },
+  { item:"割れたビン", icon:"🧪", answer:"緑のゴミ箱", choices:["緑のゴミ箱","赤いゴミ箱","黒いゴミ箱","黄色いゴミ箱"] },
+  { item:"古い棚", icon:"🗄️", answer:"黒いゴミ箱", choices:["黒いゴミ箱","白いゴミ箱","青いゴミ箱","赤いゴミ箱"] },
+  { item:"プラスチックトレー", icon:"🍱", answer:"白いゴミ箱", choices:["白いゴミ箱","緑のゴミ箱","黄色いゴミ箱","赤いゴミ箱"] }
+];
+
+while(quizData.length < 100){
+  quizData.push(...quizData.slice(0, quizData.length));
+}
+quizData.length = 100;
+
+let questions = [];
+let currentIndex = 0;
+let score = 0;
+let miss = 0;
+let answered = false;
+
+const qnumEl = document.getElementById("qnum");
+const scoreEl = document.getElementById("score");
+const missEl = document.getElementById("miss");
+const itemEl = document.getElementById("trashItem");
+const iconEl = document.getElementById("trashIcon");
+const choicesEl = document.getElementById("choices");
+const messageEl = document.getElementById("message");
+
+function shuffle(array){
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function colorClass(text){
+  if(text.includes("赤")) return "red";
+  if(text.includes("青")) return "blue";
+  if(text.includes("黄")) return "yellow";
+  if(text.includes("緑")) return "green";
+  if(text.includes("黒")) return "black";
+  if(text.includes("白")) return "white";
+  return "blue";
+}
+
+function startGame(){
+  questions = shuffle([...quizData]);
+  currentIndex = 0;
+  score = 0;
+  miss = 0;
+  scoreEl.textContent = score;
+  missEl.textContent = miss;
+  showQuestion();
+}
+
+function showQuestion(){
+  answered = false;
+  messageEl.textContent = "";
+  messageEl.className = "";
+
+  if(currentIndex >= questions.length){
+    itemEl.textContent = "分別完了";
+    iconEl.textContent = "🎉";
+    choicesEl.innerHTML = "";
+    messageEl.innerHTML = `ゲーム終了！<br>スコア：${score}点`;
+    return;
+  }
+
+  const q = questions[currentIndex];
+
+  qnumEl.textContent = currentIndex + 1;
+  itemEl.textContent = q.item;
+  iconEl.textContent = q.icon;
+  choicesEl.innerHTML = "";
+
+  shuffle([...q.choices]).forEach(choice => {
+    const btn = document.createElement("button");
+    btn.className = "choice " + colorClass(choice);
+    btn.textContent = choice;
+    btn.onclick = () => checkAnswer(choice);
+    choicesEl.appendChild(btn);
+  });
+}
+
+function checkAnswer(choice){
+  if(answered) return;
+  answered = true;
+
+  const q = questions[currentIndex];
+  document.querySelectorAll(".choice").forEach(btn => btn.disabled = true);
+
+  if(choice === q.answer){
+    score += 10;
+    messageEl.textContent = "✅ 正解！次のゴミへ";
+    messageEl.className = "correct";
+  }else{
+    miss++;
+    messageEl.textContent = `❌ ミス！正解は「${q.answer}」`;
+    messageEl.className = "wrong";
+  }
+
+  scoreEl.textContent = score;
+  missEl.textContent = miss;
+
+  setTimeout(() => {
+    currentIndex++;
+    showQuestion();
+  }, 900);
+}
+
+function restartGame(){
+  startGame();
+}
+
+startGame();
+</script>
+
+</body>
+</html>
